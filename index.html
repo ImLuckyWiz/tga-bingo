@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>TGA 2026 — Bingo de Nominados</title>
+<style>
+  :root {
+    --bg: #0b0c11;
+    --card: #141722;
+    --tile: #191d2b;
+    --tile-hover: #22283a;
+    --border: rgba(212, 175, 55, 0.35);
+    --gold: #d4af37;
+    --gold-hi: #f7df8a;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at top, #181c2b 0%, var(--bg) 65%);
+    color: var(--text);
+    font-family: "Segoe UI", Inter, system-ui, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 16px 32px;
+  }
+  body.obs {
+    background: transparent !important;
+    padding: 12px;
+  }
+  body.obs .toolbar, body.obs .hint { display: none !important; }
+
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 14px;
+    text-align: left;
+  }
+  .header img {
+    height: 48px;
+    width: auto;
+    filter: drop-shadow(0 2px 10px rgba(212, 175, 55, 0.35));
+  }
+  .header h1 {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    background: linear-gradient(90deg, #fff 0%, var(--gold-hi) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .header p {
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+  }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 14px;
+    max-width: 740px;
+  }
+  button {
+    background: #1c2130;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s, border-color 0.15s;
+  }
+  button:hover { background: #262d42; border-color: var(--gold); }
+  button:active { transform: scale(0.97); }
+  button.active { background: var(--gold); color: #111; border-color: var(--gold); }
+
+  .bingo-banner {
+    display: none;
+    background: linear-gradient(90deg, rgba(212,175,55,0.2), rgba(247,223,138,0.32), rgba(212,175,55,0.2));
+    border: 1px solid var(--gold-hi);
+    color: var(--gold-hi);
+    font-weight: 900;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    padding: 8px 20px;
+    border-radius: 999px;
+    margin-bottom: 12px;
+    font-size: 14px;
+    box-shadow: 0 0 24px rgba(212, 175, 55, 0.35);
+    animation: pop 0.35s ease;
+  }
+  .bingo-banner.show { display: inline-block; }
+  @keyframes pop {
+    0% { transform: scale(0.85); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+    max-width: 720px;
+    background: rgba(12, 14, 21, 0.82);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px;
+    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.6);
+  }
+  .tile {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    background: var(--tile);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    padding: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.25;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.18s, border-color 0.18s, transform 0.12s, box-shadow 0.18s;
+    overflow: hidden;
+  }
+  .tile:hover { background: var(--tile-hover); border-color: rgba(212, 175, 55, 0.5); }
+  .tile.marked {
+    background: linear-gradient(145deg, rgba(212, 175, 55, 0.32), rgba(161, 120, 24, 0.24));
+    border-color: var(--gold-hi);
+    color: #fff;
+    box-shadow: inset 0 0 18px rgba(212, 175, 55, 0.25), 0 0 14px rgba(212, 175, 55, 0.22);
+  }
+  .tile.marked::after {
+    content: "✓";
+    position: absolute;
+    top: 5px;
+    right: 7px;
+    font-size: 12px;
+    font-weight: 900;
+    color: var(--gold-hi);
+  }
+  .tile.win {
+    border-color: #fde047;
+    box-shadow: inset 0 0 22px rgba(250, 204, 21, 0.4), 0 0 18px rgba(250, 204, 21, 0.45);
+  }
+  .tile.center {
+    background: linear-gradient(145deg, rgba(212, 175, 55, 0.18), rgba(25, 29, 43, 0.95));
+  }
+  .tile textarea {
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    border: none;
+    color: var(--text);
+    font: inherit;
+    text-align: center;
+    resize: none;
+    outline: none;
+  }
+  .hint {
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+  }
+  .status { font-size: 12px; color: var(--gold-hi); min-height: 16px; margin-top: 6px; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <img src="./tga-logo.png" alt="TGA" onerror="this.style.display='none'">
+    <div>
+      <h1>Bingo de Nominados</h1>
+      <p>The Game Awards 2026 · Editable y compartible</p>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <button id="modePlay" class="active" onclick="setMode('play')">🎮 Jugar</button>
+    <button id="modeEdit" onclick="setMode('edit')">✏️ Editar casillas</button>
+    <button onclick="shuffleBoard()">🔀 Mezclar tablero</button>
+    <button onclick="clearMarks()">🧹 Limpiar marcas</button>
+    <button onclick="resetDefault()">↺ Restaurar defecto</button>
+    <button onclick="copyShare()">🔗 Copiar link</button>
+    <button onclick="toggleObs()">📺 Vista OBS</button>
+  </div>
+
+  <div id="bingoBanner" class="bingo-banner">🏆 ¡BINGO! 🏆</div>
+  <div id="grid" class="grid"></div>
+  <div id="status" class="status"></div>
+  <div class="hint">En modo <b>Jugar</b> hacé clic para marcar. En modo <b>Editar</b> escribí tus propios nominados y pasale el link a tus amigos para que lo mezclen.</div>
+
+<script>
+  const STORAGE_KEY = "tga_bingo_2026_v1";
+  const DEFAULT_TILES = [
+    "Indie sorpresa en GOTY",
+    "Remake / Remaster nominado a GOTY",
+    "DLC o expansión nominada",
+    "Aguja dinamica nominado a goty",
+    "PlayStation exclusivo en GOTY",
+    "Juego de anime / gacha nominado",
+    "Robada historica",
+    "Geoff menciona a Kojima",
+    "Half-Life?????",
+    "Mismo juego en 5+ categorías\n(Expedition 33 incident)",
+    "Juego de terror nominado",
+    "RPG de 80+ horas nominado",
+    "Trailer fallout 5 / teaser / nombre reveal",
+    "Juego cooperativo / multi en GOTY",
+    "Sorpresa total que nadie esperaba",
+    "Juego sin salida todavía en Most Anticipated",
+    "GTA VI en alguna categoria",
+    "Banda sonora épica nominada",
+    "Dirección de Arte indiscutible",
+    "Juego español / LATAM nominado",
+    "Un AA le gana lugar a un AAA",
+    "Mejor Actuación super merecida",
+    "Juego de Xbox nominado",
+    "Bully 2?????",
+    "Todos de acuerdo en un nominado"
+];
+
+  const qs = new URLSearchParams(location.search);
+  if (qs.get("obs") === "1") document.body.classList.add("obs");
+
+  let mode = "play";
+  let tiles = [...DEFAULT_TILES];
+  let marked = new Array(25).fill(false);
+
+  function load() {
+    if (location.hash && location.hash.startsWith("#b=")) {
+      try {
+        const raw = decodeURIComponent(atob(location.hash.slice(3)));
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length === 25) {
+          tiles = parsed.map(String);
+          return;
+        }
+      } catch {}
+    }
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      if (saved && Array.isArray(saved.tiles) && saved.tiles.length === 25) {
+        tiles = saved.tiles;
+        if (Array.isArray(saved.marked) && saved.marked.length === 25) marked = saved.marked;
+        if (saved.v !== 2) {
+          marked[12] = false;
+          save();
+        }
+      }
+    } catch {}
+  }
+
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ v: 2, tiles, marked })); } catch {}
+  }
+</script>
+</body>
+</html>
