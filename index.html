@@ -182,7 +182,7 @@
     <img src="./tga-logo.png" alt="TGA" onerror="this.style.display='none'">
     <div>
       <h1>Bingo de Nominados</h1>
-      <p>The Game Awards 2026 · Editable y compartible</p>
+      <p>The Game Awards 2026 · <span id="syncBadge">Conectando sala en vivo...</span></p>
     </div>
   </div>
 
@@ -261,8 +261,66 @@
     } catch {}
   }
 
-  function save() {
+  const CLIENT_ID = Math.random().toString(36).slice(2, 10);
+  const ROOM = (qs.get("sala") || "tga-bingo-imluckywiz-2026-live").replace(/[^a-zA-Z0-9_-]/g, "");
+  const NTFY_URL = `https://ntfy.sh/${ROOM}`;
+  let syncTimer = 0;
+
+  function pushRemote(immediate = false) {
+    clearTimeout(syncTimer);
+    const send = () => fetch(NTFY_URL, {
+      method: "POST",
+      body: JSON.stringify({ v: 2, tiles, marked, ts: Date.now(), sender: CLIENT_ID })
+    }).catch(() => {});
+    if (immediate) send();
+    else syncTimer = setTimeout(send, 400);
+  }
+
+  function applyRemote(payload) {
+    if (!payload || payload.sender === CLIENT_ID) return;
+    if (!Array.isArray(payload.tiles) || payload.tiles.length !== 25 || !Array.isArray(payload.marked) || payload.marked.length !== 25) return;
+    if (mode === "edit" && document.activeElement?.tagName === "TEXTAREA") return;
+    tiles = payload.tiles.map(String);
+    marked = payload.marked.map(Boolean);
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ v: 2, tiles, marked })); } catch {}
+    render();
+  }
+
+  async function initLiveSync() {
+    const badge = document.getElementById("syncBadge");
+    try {
+      const r = await fetch(`${NTFY_URL}/json?poll=1&since=12h`);
+      if (r.ok) {
+        const lines = (await r.text()).trim().split("\n").filter(Boolean);
+        for (let i = lines.length - 1; i >= 0; i--) {
+          try {
+            const ev = JSON.parse(lines[i]);
+            if (ev.event === "message" && ev.message) {
+              const p = JSON.parse(ev.message);
+              if (Array.isArray(p.tiles) && p.tiles.length === 25) {
+                applyRemote({ ...p, sender: "init" });
+                break;
+              }
+            }
+          } catch {}
+        }
+      }
+    } catch {}
+
+    const es = new EventSource(`${NTFY_URL}/sse`);
+    es.onopen = () => { if (badge) badge.textContent = "🟢 Sala compartida en vivo"; };
+    es.onerror = () => { if (badge) badge.textContent = "🟡 Reconectando..."; };
+    es.onmessage = (e) => {
+      try {
+        const ev = JSON.parse(e.data);
+        if (ev.event === "message" && ev.message) applyRemote(JSON.parse(ev.message));
+      } catch {}
+    };
+  }
+
+  function save(immediate = true) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ v: 2, tiles, marked })); } catch {}
+    pushRemote(immediate);
   }
 
   function getWinLines() {
@@ -286,7 +344,7 @@
       if (mode === "edit") {
         const ta = document.createElement("textarea");
         ta.value = txt;
-        ta.oninput = () => { tiles[i] = ta.value; save(); };
+        ta.oninput = () => { tiles[i] = ta.value; save(false); };
         cell.appendChild(ta);
       } else {
         cell.textContent = txt;
@@ -351,6 +409,7 @@
 
   load();
   render();
+  initLiveSync();
 </script>
 </body>
 </html>
