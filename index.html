@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>TGA 2026 — Bingo En Vivo</title>
 <style>
   :root {
@@ -14,6 +15,7 @@
     --gold-hi: #f7df8a;
     --text: #f1f5f9;
     --muted: #94a3b8;
+    --warn: #f59e0b;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -24,25 +26,30 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 20px 16px 32px;
+    padding: 18px 14px 32px;
+    touch-action: manipulation;
   }
   body.obs {
     background: transparent !important;
     padding: 12px;
   }
-  body.obs .toolbar, body.obs .hint { display: none !important; }
+  body.obs .toolbar, body.obs .hint, body.obs .meta-row, body.obs .status { display: none !important; }
 
   .header {
     display: flex;
     align-items: center;
     gap: 14px;
-    margin-bottom: 14px;
+    margin-bottom: 10px;
     text-align: left;
+    max-width: 720px;
+    width: 100%;
+    justify-content: center;
   }
   .header img {
     height: 48px;
     width: auto;
     filter: drop-shadow(0 2px 10px rgba(212, 175, 55, 0.35));
+    flex-shrink: 0;
   }
   .header h1 {
     font-size: 20px;
@@ -53,18 +60,40 @@
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
   }
-  .header p {
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
     font-size: 12px;
     color: var(--muted);
-    letter-spacing: 0.06em;
   }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 999px;
+    padding: 2px 9px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .pill.nick {
+    cursor: pointer;
+    border-color: rgba(212, 175, 55, 0.35);
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .pill.nick:hover { background: rgba(212, 175, 55, 0.15); border-color: var(--gold); }
 
   .toolbar {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
     gap: 8px;
-    margin-bottom: 14px;
+    margin-bottom: 12px;
     max-width: 740px;
   }
   button {
@@ -76,15 +105,21 @@
     font-size: 12px;
     font-weight: 700;
     cursor: pointer;
-    transition: background 0.15s, transform 0.1s, border-color 0.15s;
+    transition: background 0.15s, transform 0.1s, border-color 0.15s, color 0.15s;
+    touch-action: manipulation;
   }
   button:hover { background: #262d42; border-color: var(--gold); }
   button:active { transform: scale(0.97); }
   button.active { background: var(--gold); color: #111; border-color: var(--gold); }
+  button.warn {
+    background: rgba(245, 158, 11, 0.18);
+    border-color: var(--warn);
+    color: #fde68a;
+  }
 
   .bingo-banner {
     display: none;
-    background: linear-gradient(90deg, rgba(212,175,55,0.2), rgba(247,223,138,0.32), rgba(212,175,55,0.2));
+    background: linear-gradient(90deg, rgba(212,175,55,0.2), rgba(247,223,138,0.34), rgba(212,175,55,0.2));
     border: 1px solid var(--gold-hi);
     color: var(--gold-hi);
     font-weight: 900;
@@ -92,7 +127,7 @@
     text-transform: uppercase;
     padding: 8px 20px;
     border-radius: 999px;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
     font-size: 14px;
     box-shadow: 0 0 24px rgba(212, 175, 55, 0.35);
     animation: pop 0.35s ease;
@@ -133,8 +168,10 @@
     user-select: none;
     transition: background 0.18s, border-color 0.18s, transform 0.12s, box-shadow 0.18s;
     overflow: hidden;
+    touch-action: manipulation;
   }
   .tile:hover { background: var(--tile-hover); border-color: rgba(212, 175, 55, 0.5); }
+  .tile:active { transform: scale(0.97); }
   .tile.marked {
     background: linear-gradient(145deg, rgba(212, 175, 55, 0.32), rgba(161, 120, 24, 0.24));
     border-color: var(--gold-hi);
@@ -154,27 +191,104 @@
     border-color: #fde047;
     box-shadow: inset 0 0 22px rgba(250, 204, 21, 0.4), 0 0 18px rgba(250, 204, 21, 0.45);
   }
-  .tile.center {
-    background: linear-gradient(145deg, rgba(212, 175, 55, 0.18), rgba(25, 29, 43, 0.95));
+  .tile.remote-ping {
+    animation: remotePing 0.65s ease;
   }
-  .tile textarea {
+  @keyframes remotePing {
+    0% { box-shadow: 0 0 0 0 rgba(247, 223, 138, 0.75); transform: scale(1.03); }
+    100% { box-shadow: 0 0 0 12px rgba(247, 223, 138, 0); transform: scale(1); }
+  }
+
+  .tile-text {
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .tile-edit {
+    display: none;
     width: 100%;
     height: 100%;
-    background: transparent;
-    border: none;
+    background: rgba(11, 12, 17, 0.55);
+    border: 1px dashed rgba(212, 175, 55, 0.45);
+    border-radius: 6px;
+    padding: 4px;
     color: var(--text);
     font: inherit;
     text-align: center;
     resize: none;
     outline: none;
   }
+  .tile-edit:focus {
+    border-color: var(--gold-hi);
+    background: rgba(11, 12, 17, 0.85);
+  }
+  .grid.editing .tile { cursor: text; }
+  .grid.editing .tile:active { transform: none; }
+  .grid.editing .tile-text { display: none; }
+  .grid.editing .tile-edit { display: block; }
+
+  .status {
+    min-height: 28px;
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .activity-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(20, 23, 34, 0.9);
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    color: var(--gold-hi);
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .activity-pill.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
   .hint {
-    margin-top: 12px;
+    margin-top: 8px;
     font-size: 12px;
     color: var(--muted);
     text-align: center;
+    max-width: 680px;
   }
-  .status { font-size: 12px; color: var(--gold-hi); min-height: 16px; margin-top: 6px; }
+
+  .confetti-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 50;
+  }
+  .confetti {
+    position: absolute;
+    top: -12px;
+    width: 9px;
+    height: 14px;
+    border-radius: 2px;
+    animation: fall 2.1s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+  }
+  @keyframes fall {
+    0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(105vh) rotate(540deg); opacity: 0; }
+  }
+
+  @media (max-width: 600px) {
+    body { padding: 12px 8px 24px; }
+    .header img { height: 38px; }
+    .header h1 { font-size: 16px; }
+    .grid { gap: 5px; padding: 7px; border-radius: 12px; }
+    .tile { padding: 4px; font-size: 10.5px; line-height: 1.15; border-radius: 7px; }
+    .tile.marked::after { top: 2px; right: 4px; font-size: 10px; }
+    button { padding: 7px 10px; font-size: 11.5px; }
+  }
 </style>
 </head>
 <body>
@@ -182,26 +296,35 @@
     <img src="./tga-logo.png" alt="TGA" onerror="this.style.display='none'">
     <div>
       <h1>Bingo The Game Awards</h1>
-      <p>The Game Awards 2026 · <span id="syncBadge">Conectando sala en vivo...</span></p>
+      <div class="meta-row">
+        <span class="pill" id="syncBadge">⏳ Conectando...</span>
+        <span class="pill" id="progressBadge">0/25 · 0 líneas</span>
+        <button type="button" class="pill nick" id="nickBtn" onclick="changeNick()" title="Cambiar tu nombre">👤 <span id="nickLabel">Anónimo</span></button>
+      </div>
     </div>
   </div>
 
   <div class="toolbar">
     <button id="modePlay" class="active" onclick="setMode('play')">🎮 Jugar</button>
     <button id="modeEdit" onclick="setMode('edit')">✏️ Editar casillas</button>
-    <button onclick="shuffleBoard()">🔀 Mezclar tablero</button>
-    <button onclick="clearMarks()">🧹 Limpiar marcas</button>
-    <button onclick="resetDefault()">↺ Restaurar defecto</button>
+    <button id="btnShuffle" onclick="confirmAction('shuffle', this, shuffleBoard)">🔀 Mezclar tablero</button>
+    <button id="btnClear" onclick="confirmAction('clear', this, clearMarks)">🧹 Limpiar marcas</button>
+    <button id="btnReset" onclick="confirmAction('reset', this, resetDefault)">↺ Restaurar defecto</button>
+    <button id="btnSound" onclick="toggleSound()">🔊 Sonido</button>
     <button onclick="copyShare()">🔗 Copiar link</button>
   </div>
 
   <div id="bingoBanner" class="bingo-banner">🏆 ¡BINGO! 🏆</div>
   <div id="grid" class="grid"></div>
-  <div id="status" class="status"></div>
-  <div class="hint">En modo <b>Jugar</b> hacé clic para marcar. En modo <b>Editar</b> escribí tus propios nominados y pasale el link a tus amigos para que lo mezclen.</div>
+  <div class="status"><span id="activityPill" class="activity-pill"></span></div>
+  <div class="hint">En modo <b>Jugar</b> tocá para marcar en vivo con todos. En modo <b>Editar</b> cada casilla se sincroniza al toque.</div>
+  <div id="confettiLayer" class="confetti-layer"></div>
 
 <script>
   const STORAGE_KEY = "tga_bingo_2026_show_v1";
+  const NICK_KEY = "tga_bingo_nick";
+  const SOUND_KEY = "tga_bingo_sound";
+
   const DEFAULT_TILES = [
     "Indie gana GOTY",
     "Remake / Remaster gana premio",
@@ -233,11 +356,46 @@
   const qs = new URLSearchParams(location.search);
   if (qs.get("obs") === "1") document.body.classList.add("obs");
 
+  const CLIENT_ID = Math.random().toString(36).slice(2, 10);
+  const ROOM = (qs.get("sala") || "tga-bingo-imluckywiz-2026-live").replace(/[^a-zA-Z0-9_-]/g, "");
+  const NTFY_HTTP = `https://ntfy.sh/${ROOM}`;
+
   let mode = "play";
   let tiles = [...DEFAULT_TILES];
   let marked = new Array(25).fill(false);
+  let myName = "Anónimo";
+  let soundOn = true;
+  let lastWinCount = 0;
 
-  function load() {
+  try {
+    const n = localStorage.getItem(NICK_KEY);
+    if (n && n.trim()) myName = n.trim().slice(0, 20);
+    const s = localStorage.getItem(SOUND_KEY);
+    if (s === "0") soundOn = false;
+  } catch {}
+
+  const cellNodes = [];
+  const pendingMark = {};
+  const pendingEdit = {};
+  const editTimers = {};
+  const seenIds = new Set();
+
+  let ws = null;
+  let lastEventId = "";
+  let reconnectAttempts = 0;
+  let reconnectTimer = 0;
+  let isLive = false;
+  let liveSettleTimer = 0;
+  let connectEpochSec = Math.floor(Date.now() / 1000);
+  let activityTimer = 0;
+  const confirmTimers = {};
+  const confirmOrigLabel = {};
+
+  function genOpId() {
+    return `${CLIENT_ID}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  }
+
+  function loadLocal() {
     if (location.hash && location.hash.startsWith("#b=")) {
       try {
         const raw = decodeURIComponent(atob(location.hash.slice(3)));
@@ -251,76 +409,94 @@
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
       if (saved && Array.isArray(saved.tiles) && saved.tiles.length === 25) {
-        tiles = saved.tiles;
-        if (Array.isArray(saved.marked) && saved.marked.length === 25) marked = saved.marked;
-        if (saved.v !== 2) {
-          marked[12] = false;
-          save();
+        tiles = saved.tiles.map(String);
+        if (Array.isArray(saved.marked) && saved.marked.length === 25) {
+          marked = saved.marked.map(Boolean);
         }
       }
     } catch {}
   }
 
-  const CLIENT_ID = Math.random().toString(36).slice(2, 10);
-  const ROOM = (qs.get("sala") || "tga-bingo-imluckywiz-2026-live").replace(/[^a-zA-Z0-9_-]/g, "");
-  const NTFY_URL = `https://ntfy.sh/${ROOM}`;
-  let syncTimer = 0;
-
-  function pushRemote(immediate = false) {
-    clearTimeout(syncTimer);
-    const send = () => fetch(NTFY_URL, {
-      method: "POST",
-      body: JSON.stringify({ v: 2, tiles, marked, ts: Date.now(), sender: CLIENT_ID })
-    }).catch(() => {});
-    if (immediate) send();
-    else syncTimer = setTimeout(send, 400);
+  function saveLocal() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ v: 3, tiles, marked })); } catch {}
   }
 
-  function applyRemote(payload) {
-    if (!payload || payload.sender === CLIENT_ID) return;
-    if (!Array.isArray(payload.tiles) || payload.tiles.length !== 25 || !Array.isArray(payload.marked) || payload.marked.length !== 25) return;
-    if (mode === "edit" && document.activeElement?.tagName === "TEXTAREA") return;
-    tiles = payload.tiles.map(String);
-    marked = payload.marked.map(Boolean);
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ v: 2, tiles, marked })); } catch {}
-    render();
+  function updateHeaderControls() {
+    document.getElementById("nickLabel").textContent = myName;
+    const sb = document.getElementById("btnSound");
+    sb.textContent = soundOn ? "🔊 Sonido" : "🔇 Mute";
   }
 
-  async function initLiveSync() {
-    const badge = document.getElementById("syncBadge");
+  function changeNick() {
+    const next = prompt("Tu nombre para mostrar cuando marcás casillas:", myName);
+    if (next === null) return;
+    const clean = next.trim().slice(0, 20) || "Anónimo";
+    myName = clean;
+    try { localStorage.setItem(NICK_KEY, myName); } catch {}
+    updateHeaderControls();
+  }
+
+  function toggleSound() {
+    soundOn = !soundOn;
+    try { localStorage.setItem(SOUND_KEY, soundOn ? "1" : "0"); } catch {}
+    updateHeaderControls();
+    if (soundOn) playChime(false);
+  }
+
+  let audioCtx = null;
+  function playChime(isBingo) {
+    if (!soundOn) return;
     try {
-      const r = await fetch(`${NTFY_URL}/json?poll=1&since=12h`);
-      if (r.ok) {
-        const lines = (await r.text()).trim().split("\n").filter(Boolean);
-        for (let i = lines.length - 1; i >= 0; i--) {
-          try {
-            const ev = JSON.parse(lines[i]);
-            if (ev.event === "message" && ev.message) {
-              const p = JSON.parse(ev.message);
-              if (Array.isArray(p.tiles) && p.tiles.length === 25) {
-                applyRemote({ ...p, sender: "init" });
-                break;
-              }
-            }
-          } catch {}
-        }
-      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const notes = isBingo ? [523.25, 659.25, 783.99, 1046.5] : [660, 880];
+      notes.forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = isBingo ? "triangle" : "sine";
+        osc.frequency.setValueAtTime(freq, now + idx * 0.07);
+        gain.gain.setValueAtTime(0.001, now + idx * 0.07);
+        gain.gain.exponentialRampToValueAtTime(isBingo ? 0.14 : 0.07, now + idx * 0.07 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + (isBingo ? 0.35 : 0.16));
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + idx * 0.07);
+        osc.stop(now + idx * 0.07 + (isBingo ? 0.38 : 0.18));
+      });
     } catch {}
-
-    const es = new EventSource(`${NTFY_URL}/sse`);
-    es.onopen = () => { if (badge) badge.textContent = "🟢 Sala compartida en vivo"; };
-    es.onerror = () => { if (badge) badge.textContent = "🟡 Reconectando..."; };
-    es.onmessage = (e) => {
-      try {
-        const ev = JSON.parse(e.data);
-        if (ev.event === "message" && ev.message) applyRemote(JSON.parse(ev.message));
-      } catch {}
-    };
   }
 
-  function save(immediate = true) {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ v: 2, tiles, marked })); } catch {}
-    pushRemote(immediate);
+  function launchConfetti() {
+    const layer = document.getElementById("confettiLayer");
+    if (!layer) return;
+    const colors = ["#f7df8a", "#d4af37", "#ffffff", "#fde047", "#38bdf8"];
+    for (let i = 0; i < 36; i++) {
+      const el = document.createElement("div");
+      el.className = "confetti";
+      el.style.left = `${Math.random() * 100}%`;
+      el.style.background = colors[i % colors.length];
+      el.style.animationDelay = `${(Math.random() * 0.35).toFixed(2)}s`;
+      el.style.animationDuration = `${(1.6 + Math.random() * 1.0).toFixed(2)}s`;
+      layer.appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    }
+  }
+
+  function showActivity(msg) {
+    const pill = document.getElementById("activityPill");
+    if (!pill) return;
+    pill.textContent = msg;
+    pill.classList.add("show");
+    clearTimeout(activityTimer);
+    activityTimer = setTimeout(() => pill.classList.remove("show"), 3200);
+  }
+
+  function setSyncBadge(text) {
+    const el = document.getElementById("syncBadge");
+    if (el) el.textContent = text;
   }
 
   function getWinLines() {
@@ -331,38 +507,292 @@
     return lines.filter((line) => line.every((i) => marked[i]));
   }
 
-  function render() {
+  function buildGrid() {
     const grid = document.getElementById("grid");
     grid.innerHTML = "";
-    const winLines = getWinLines();
-    const winSet = new Set(winLines.flat());
-    document.getElementById("bingoBanner").classList.toggle("show", winLines.length > 0);
+    cellNodes.length = 0;
 
-    tiles.forEach((txt, i) => {
+    for (let i = 0; i < 25; i++) {
       const cell = document.createElement("div");
-      cell.className = "tile" + (marked[i] ? " marked" : "") + (winSet.has(i) ? " win" : "");
-      if (mode === "edit") {
-        const ta = document.createElement("textarea");
-        ta.value = txt;
-        ta.oninput = () => { tiles[i] = ta.value; save(false); };
-        cell.appendChild(ta);
-      } else {
-        cell.textContent = txt;
-        cell.onclick = () => {
-          marked[i] = !marked[i];
-          save();
-          render();
-        };
-      }
+      cell.className = "tile";
+
+      const span = document.createElement("span");
+      span.className = "tile-text";
+
+      const ta = document.createElement("textarea");
+      ta.className = "tile-edit";
+      ta.rows = 4;
+
+      ta.addEventListener("input", () => {
+        tiles[i] = ta.value;
+        span.textContent = ta.value;
+        saveLocal();
+        scheduleEditSync(i);
+      });
+      ta.addEventListener("blur", () => {
+        flushEditSync(i);
+      });
+
+      cell.addEventListener("click", () => {
+        if (mode !== "play") return;
+        toggleMarkLocal(i);
+      });
+
+      cell.appendChild(span);
+      cell.appendChild(ta);
       grid.appendChild(cell);
-    });
+      cellNodes.push({ cell, span, ta });
+    }
   }
 
+  function updateBoardUI(allowCelebrate = false) {
+    const winLines = getWinLines();
+    const winSet = new Set(winLines.flat());
+    const markedCount = marked.filter(Boolean).length;
+
+    document.getElementById("progressBadge").textContent =
+      `${markedCount}/25 · ${winLines.length} ${winLines.length === 1 ? "línea" : "líneas"}`;
+    document.getElementById("bingoBanner").classList.toggle("show", winLines.length > 0);
+
+    for (let i = 0; i < 25; i++) {
+      updateTileNode(i, winSet.has(i));
+    }
+
+    if (allowCelebrate && winLines.length > lastWinCount) {
+      playChime(true);
+      launchConfetti();
+    }
+    lastWinCount = winLines.length;
+  }
+
+  function updateTileNode(i, isWin) {
+    const node = cellNodes[i];
+    if (!node) return;
+    const { cell, span, ta } = node;
+    const txt = tiles[i] ?? "";
+    if (span.textContent !== txt) span.textContent = txt;
+    if (document.activeElement !== ta && ta.value !== txt) ta.value = txt;
+    cell.classList.toggle("marked", !!marked[i]);
+    cell.classList.toggle("win", !!isWin);
+  }
+
+  function pingTile(i) {
+    const node = cellNodes[i];
+    if (!node) return;
+    node.cell.classList.remove("remote-ping");
+    void node.cell.offsetWidth;
+    node.cell.classList.add("remote-ping");
+  }
+
+  async function publishOp(payload) {
+    try {
+      const r = await fetch(NTFY_HTTP, {
+        method: "POST",
+        body: JSON.stringify(payload)
+      });
+      if (!r.ok) {
+        showActivity(`⚠️ Error al sincronizar (${r.status})`);
+      }
+    } catch {
+      showActivity("⚠️ Sin conexión: guardado local");
+      if (!navigator.onLine) setSyncBadge("🔴 Sin conexión");
+    }
+  }
+
+  function toggleMarkLocal(i) {
+    const nextVal = !marked[i];
+    marked[i] = nextVal;
+    const opId = genOpId();
+    pendingMark[i] = opId;
+    saveLocal();
+    const prevWins = lastWinCount;
+    updateBoardUI(true);
+    if (lastWinCount <= prevWins) playChime(false);
+    publishOp({ v: 3, op: "mark", opId, i, val: nextVal, sender: CLIENT_ID, by: myName });
+  }
+
+  function scheduleEditSync(i) {
+    clearTimeout(editTimers[i]);
+    editTimers[i] = setTimeout(() => flushEditSync(i), 350);
+  }
+
+  function flushEditSync(i) {
+    if (!editTimers[i]) return;
+    clearTimeout(editTimers[i]);
+    editTimers[i] = 0;
+    const opId = genOpId();
+    pendingEdit[i] = opId;
+    publishOp({ v: 3, op: "edit", opId, i, text: tiles[i], sender: CLIENT_ID, by: myName });
+  }
+
+  function shortLabel(txt) {
+    const s = String(txt || "").replace(/\s+/g, " ").trim();
+    return s.length > 26 ? s.slice(0, 25) + "…" : s;
+  }
+
+  function handleIncoming(ev) {
+    if (!ev || ev.event !== "message" || !ev.message) return;
+    if (ev.id) {
+      if (seenIds.has(ev.id)) return;
+      seenIds.add(ev.id);
+      lastEventId = ev.id;
+    }
+
+    let p;
+    try { p = JSON.parse(ev.message); } catch { return; }
+    if (!p || typeof p !== "object") return;
+
+    const liveEvent = isLive || (typeof ev.time === "number" && ev.time >= connectEpochSec - 1);
+    const who = p.by ? String(p.by).slice(0, 20) : "Alguien";
+
+    // Own echoed message: clear matching pending flags
+    if (p.sender === CLIENT_ID) {
+      if (p.op === "mark" && pendingMark[p.i] === p.opId) delete pendingMark[p.i];
+      if (p.op === "edit" && pendingEdit[p.i] === p.opId) delete pendingEdit[p.i];
+      return;
+    }
+
+    // Legacy v2 snapshot OR full-board shuffle/reset
+    if (p.v === 2 || p.op === "shuffle" || p.op === "reset") {
+      if (!Array.isArray(p.tiles) || p.tiles.length !== 25 || !Array.isArray(p.marked) || p.marked.length !== 25) return;
+      tiles = p.tiles.map(String);
+      marked = p.marked.map(Boolean);
+      saveLocal();
+      updateBoardUI(liveEvent);
+      if (liveEvent) {
+        if (p.op === "shuffle") showActivity(`🔀 ${who} mezcló el tablero`);
+        else if (p.op === "reset") showActivity(`↺ ${who} restauró el tablero`);
+      }
+      return;
+    }
+
+    if (p.v !== 3) return;
+
+    if (p.op === "mark") {
+      const idx = Number(p.i);
+      if (!Number.isInteger(idx) || idx < 0 || idx >= 25) return;
+      if (pendingMark[idx]) return;
+      marked[idx] = !!p.val;
+      saveLocal();
+      const prevWins = lastWinCount;
+      updateBoardUI(liveEvent);
+      if (liveEvent) {
+        pingTile(idx);
+        if (lastWinCount <= prevWins) playChime(false);
+        showActivity(`⚡ ${who} ${p.val ? "marcó" : "desmarcó"} "${shortLabel(tiles[idx])}"`);
+      }
+    } else if (p.op === "edit") {
+      const idx = Number(p.i);
+      if (!Number.isInteger(idx) || idx < 0 || idx >= 25) return;
+      if (pendingEdit[idx]) return;
+      tiles[idx] = String(p.text ?? "");
+      saveLocal();
+      updateTileNode(idx, getWinLines().some((l) => l.includes(idx)));
+      if (liveEvent) showActivity(`✏️ ${who} editó una casilla`);
+    } else if (p.op === "clear") {
+      marked = new Array(25).fill(false);
+      saveLocal();
+      updateBoardUI(false);
+      if (liveEvent) showActivity(`🧹 ${who} limpió las marcas`);
+    }
+  }
+
+  function scheduleReconnect() {
+    clearTimeout(reconnectTimer);
+    const delay = Math.min(1000 * Math.pow(2, reconnectAttempts), 10000);
+    reconnectAttempts++;
+    setSyncBadge(navigator.onLine ? "🟡 Reconectando..." : "🔴 Sin conexión");
+    reconnectTimer = setTimeout(connectWs, delay);
+  }
+
+  function connectWs() {
+    clearTimeout(reconnectTimer);
+    if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
+
+    const since = lastEventId || "12h";
+    isLive = false;
+    connectEpochSec = Math.floor(Date.now() / 1000);
+    setSyncBadge("⏳ Sincronizando...");
+
+    try {
+      ws = new WebSocket(`wss://ntfy.sh/${ROOM}/ws?since=${encodeURIComponent(since)}`);
+    } catch {
+      scheduleReconnect();
+      return;
+    }
+
+    ws.onopen = () => {
+      reconnectAttempts = 0;
+    };
+
+    ws.onmessage = (e) => {
+      let ev;
+      try { ev = JSON.parse(e.data); } catch { return; }
+      if (ev.event === "open") {
+        setSyncBadge("🟢 En vivo");
+        clearTimeout(liveSettleTimer);
+        liveSettleTimer = setTimeout(() => { isLive = true; }, 450);
+        return;
+      }
+      if (!isLive) {
+        clearTimeout(liveSettleTimer);
+        liveSettleTimer = setTimeout(() => { isLive = true; }, 450);
+      }
+      handleIncoming(ev);
+    };
+
+    ws.onerror = () => {
+      try { ws.close(); } catch {}
+    };
+
+    ws.onclose = () => {
+      ws = null;
+      isLive = false;
+      scheduleReconnect();
+    };
+  }
+
+  window.addEventListener("online", () => {
+    reconnectAttempts = 0;
+    connectWs();
+  });
+  window.addEventListener("offline", () => {
+    setSyncBadge("🔴 Sin conexión");
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && (!ws || ws.readyState !== WebSocket.OPEN)) {
+      reconnectAttempts = 0;
+      connectWs();
+    }
+  });
+
   function setMode(m) {
+    if (mode === "edit" && m !== "edit") {
+      for (let i = 0; i < 25; i++) flushEditSync(i);
+    }
     mode = m;
     document.getElementById("modePlay").classList.toggle("active", m === "play");
     document.getElementById("modeEdit").classList.toggle("active", m === "edit");
-    render();
+    document.getElementById("grid").classList.toggle("editing", m === "edit");
+  }
+
+  function confirmAction(key, btn, fn) {
+    if (confirmTimers[key]) {
+      clearTimeout(confirmTimers[key]);
+      confirmTimers[key] = 0;
+      btn.textContent = confirmOrigLabel[key];
+      btn.classList.remove("warn");
+      fn();
+      return;
+    }
+    confirmOrigLabel[key] = btn.textContent;
+    btn.textContent = "¿Seguro? (tocá otra vez)";
+    btn.classList.add("warn");
+    confirmTimers[key] = setTimeout(() => {
+      confirmTimers[key] = 0;
+      btn.textContent = confirmOrigLabel[key];
+      btn.classList.remove("warn");
+    }, 3000);
   }
 
   function shuffleBoard() {
@@ -373,43 +803,42 @@
     }
     tiles = rest;
     marked = new Array(25).fill(false);
-    save();
-    render();
-    flash("Tablero mezclado 🔀");
+    saveLocal();
+    updateBoardUI(false);
+    showActivity("🔀 Tablero mezclado");
+    publishOp({ v: 3, op: "shuffle", opId: genOpId(), tiles, marked, sender: CLIENT_ID, by: myName });
   }
 
   function clearMarks() {
     marked = new Array(25).fill(false);
-    save();
-    render();
-    flash("Marcas limpiadas");
+    saveLocal();
+    updateBoardUI(false);
+    showActivity("🧹 Marcas limpiadas");
+    publishOp({ v: 3, op: "clear", opId: genOpId(), sender: CLIENT_ID, by: myName });
   }
 
   function resetDefault() {
     tiles = [...DEFAULT_TILES];
     marked = new Array(25).fill(false);
     history.replaceState(null, "", location.pathname + location.search);
-    save();
-    render();
-    flash("Tablero restaurado");
+    saveLocal();
+    updateBoardUI(false);
+    showActivity("↺ Tablero restaurado");
+    publishOp({ v: 3, op: "reset", opId: genOpId(), tiles, marked, sender: CLIENT_ID, by: myName });
   }
 
   function copyShare() {
-    const hash = "#b=" + btoa(encodeURIComponent(JSON.stringify(tiles)));
-    const url = location.origin + location.pathname + hash;
-    history.replaceState(null, "", location.pathname + location.search + hash);
-    navigator.clipboard?.writeText(url).then(() => flash("Link copiado al portapapeles 🔗")).catch(() => flash("Link actualizado en la barra de direcciones"));
+    const url = location.origin + location.pathname + location.search;
+    navigator.clipboard?.writeText(url)
+      .then(() => showActivity("🔗 Link de la sala copiado"))
+      .catch(() => showActivity("🔗 Copiá el link de la barra"));
   }
 
-  function flash(msg) {
-    const el = document.getElementById("status");
-    el.textContent = msg;
-    setTimeout(() => { if (el.textContent === msg) el.textContent = ""; }, 2500);
-  }
-
-  load();
-  render();
-  initLiveSync();
+  loadLocal();
+  buildGrid();
+  updateHeaderControls();
+  updateBoardUI(false);
+  connectWs();
 </script>
 </body>
 </html>
