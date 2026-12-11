@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>TGA 2026 — Bingo de Nominados</title>
+<title>TGA 2026 — Bingo En Vivo</title>
 <style>
   :root {
     --bg: #0b0c11;
@@ -181,7 +181,7 @@
   <div class="header">
     <img src="./tga-logo.png" alt="TGA" onerror="this.style.display='none'">
     <div>
-      <h1>Bingo de Nominados</h1>
+      <h1>Bingo The Game Awards</h1>
       <p>The Game Awards 2026 · <span id="syncBadge">Conectando sala en vivo...</span></p>
     </div>
   </div>
@@ -201,34 +201,34 @@
   <div class="hint">En modo <b>Jugar</b> hacé clic para marcar. En modo <b>Editar</b> escribí tus propios nominados y pasale el link a tus amigos para que lo mezclen.</div>
 
 <script>
-  const STORAGE_KEY = "tga_bingo_2026_v1";
+  const STORAGE_KEY = "tga_bingo_2026_show_v1";
   const DEFAULT_TILES = [
-    "Indie sorpresa en GOTY",
-    "Remake / Remaster nominado a GOTY",
-    "DLC o expansión nominada",
-    "Aguja dinamica nominado a goty",
-    "PlayStation exclusivo en GOTY",
-    "Juego de anime / gacha nominado",
+    "Indie gana GOTY",
+    "Remake / Remaster gana premio",
+    "DLC o expansión gana premio",
+    "Aguja dinamica gana algo",
+    "PlayStation exclusivo gana premio",
+    "Juego de anime / gacha gana premio",
     "Robada historica",
     "Geoff menciona a Kojima",
     "Half-Life?????",
-    "Mismo juego en 5+ categorías\n(Expedition 33 incident)",
-    "Juego de terror nominado",
-    "RPG de 80+ horas nominado",
+    "Mismo juego gana 5+ premios\n(Expedition 33 incident)",
+    "Juego de terror gana premio",
+    "RPG de 80+ horas gana premio",
     "Trailer fallout 5 / teaser / nombre reveal",
-    "Juego cooperativo / multi en GOTY",
-    "Sorpresa total que nadie esperaba",
-    "Juego sin salida todavía en Most Anticipated",
-    "GTA VI en alguna categoria",
-    "Banda sonora épica nominada",
-    "Dirección de Arte indiscutible",
-    "Juego español / LATAM nominado",
-    "Un AA le gana lugar a un AAA",
+    "Juego cooperativo / multi gana premio",
+    "World Premiere que nadie esperaba",
+    "Discurso cortado por la música",
+    "Tráiler nuevo de GTA VI",
+    "Orquesta épica / Flute Guy vuelve",
+    "Mejor Dirección de Arte indiscutible",
+    "Juego español / LATAM gana premio",
+    "Un AA le gana a un AAA",
     "Mejor Actuación super merecida",
-    "Juego de Xbox nominado",
+    "Juego de Xbox gana premio",
     "Bully 2?????",
-    "Todos de acuerdo en un nominado"
-];
+    "Todos de acuerdo con el GOTY"
+  ];
 
   const qs = new URLSearchParams(location.search);
   if (qs.get("obs") === "1") document.body.classList.add("obs");
